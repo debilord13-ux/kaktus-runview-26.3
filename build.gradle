@@ -27,6 +27,7 @@ repositories {
 
 loom {
     splitEnvironmentSourceSets()
+    createRemapConfigurations(sourceSets.client)
 
     mods {
         "runview" {
