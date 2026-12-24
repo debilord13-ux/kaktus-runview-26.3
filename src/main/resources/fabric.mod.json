@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "runview",
+  "version": "${version}",
+  "name": "Kaktus RunView",
+  "description": "Independent camera yaw with movement-facing body rotation in first and third person.",
+  "authors": ["Kaktus / ChatGPT"],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "dev.kaktus.runview.RunViewClient"
+    ]
+  },
+  "mixins": [
+    {
+      "config": "runview.client.mixins.json",
+      "environment": "client"
+    }
+  ],
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.3",
+    "java": ">=25"
+  }
+}

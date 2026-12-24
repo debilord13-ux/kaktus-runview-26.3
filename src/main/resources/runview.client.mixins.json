@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "package": "dev.kaktus.runview.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "ClientInputAccessor",
+    "KeyboardInputMixin",
+    "LocalPlayerViewMixin",
+    "EntityTurnMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
