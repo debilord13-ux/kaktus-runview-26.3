@@ -29,7 +29,8 @@ public abstract class EntityTurnMixin {
         if (!((Object) this instanceof LocalPlayer player)
                 || minecraft.player != player
                 || minecraft.getCameraEntity() != player
-                || player.isPassenger()) {
+                || player.isPassenger()
+                || RunViewState.updateFallFlyingState(player)) {
             return;
         }
 
@@ -65,7 +66,9 @@ public abstract class EntityTurnMixin {
     @Inject(method = "absSnapRotationTo(FF)V", at = @At("TAIL"), remap = false)
     private void runview$resyncCameraAfterSnap(float yaw, float pitch, CallbackInfo ci) {
         Minecraft minecraft = Minecraft.getInstance();
-        if ((Object) this instanceof LocalPlayer player && minecraft.player == player) {
+        if ((Object) this instanceof LocalPlayer player
+                && minecraft.player == player
+                && !RunViewState.updateFallFlyingState(player)) {
             RunViewState.setCameraYaw(player, yaw);
         }
     }

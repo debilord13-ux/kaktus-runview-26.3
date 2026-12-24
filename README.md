@@ -12,8 +12,10 @@ The repository includes a GitHub Actions workflow at `.github/workflows/build.ym
 
 - Mouse movement updates the independent camera yaw.
 - WASD movement is interpreted relative to that camera direction.
-- The body turns toward the resulting movement direction.
+- The body turns toward the resulting movement direction. When no directional input is held, the body aligns with the camera yaw.
 - The same world movement is re-expressed as forward input relative to the body.
+- Elytra flight is handed back to vanilla: the independent camera/movement rewrite is bypassed while gliding, and RunView resumes after landing.
+- Camera sine/cosine values are cached and recalculated only when camera yaw changes.
 - Intended example: look north, hold `S` + sprint; the camera stays aimed north while the body faces and runs south.
 
 ## Build requirements
@@ -41,4 +43,4 @@ Test it in a new single-player world first. Avoid running it together with anoth
 
 This is an experimental clean-room prototype. It has **not yet been compiled or tested in Minecraft**. A successful GitHub Actions build only confirms compilation; in-game behavior still needs testing.
 
-Front-facing third-person, vehicles, swimming, and elytra flight are not targeted by the current movement rewrite. Multiplayer behavior depends on server movement rules. Because the server receives body-facing yaw rather than independent camera yaw, server-side look and interaction checks can differ from the local crosshair while looking and moving in different directions.
+Front-facing third-person, vehicles, and swimming are not targeted by the current movement rewrite. Elytra flight is explicitly excluded and handed back to vanilla. Standard first-person and rear third-person views use the same independent-yaw logic. Multiplayer behavior depends on server movement rules. Because the server receives body-facing yaw rather than independent camera yaw, server-side look and interaction checks can differ from the local crosshair while looking and moving in different directions.

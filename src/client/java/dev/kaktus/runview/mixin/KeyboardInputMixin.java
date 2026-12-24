@@ -18,12 +18,18 @@ public abstract class KeyboardInputMixin {
     private void runview$rotateBodyTowardMovement(CallbackInfo ci) {
         Minecraft minecraft = Minecraft.getInstance();
         LocalPlayer player = minecraft.player;
+        if (player == null) {
+            return;
+        }
 
-        if (player == null
-                || minecraft.getCameraEntity() != player
+        // Elytra flight is handed fully back to vanilla, in both camera modes.
+        if (RunViewState.updateFallFlyingState(player)) {
+            return;
+        }
+
+        if (minecraft.getCameraEntity() != player
                 || minecraft.gui.screen() != null
                 || player.isPassenger()
-                || player.isFallFlying()
                 || player.isSwimming()
                 || player.isSpectator()) {
             return;
@@ -32,13 +38,21 @@ public abstract class KeyboardInputMixin {
         ClientInput input = (ClientInput) (Object) this;
         Vec2 originalMove = input.getMoveVector();
         float lengthSquared = originalMove.lengthSquared();
+
         if (lengthSquared < 1.0E-6F) {
+            // When stationary, keep the entire player model aligned with the
+            // camera. This is shared by first-person and third-person views.
+            float cameraYaw = RunViewState.getCameraYaw(player);
+            player.setYRot(cameraYaw);
+            player.setYHeadRot(cameraYaw);
+            player.setYBodyRot(cameraYaw);
             return;
         }
 
-        float yawRadians = (float) Math.toRadians(RunViewState.getCameraYaw(player));
-        float sin = (float) Math.sin(yawRadians);
-        float cos = (float) Math.cos(yawRadians);
+        // Trigonometry is cached when camera yaw changes, not recalculated on
+        // every movement tick.
+        float sin = RunViewState.getCameraSin(player);
+        float cos = RunViewState.getCameraCos(player);
 
         // Minecraft's local input axes are (left, forward). Convert them to world X/Z.
         float worldX = originalMove.x * cos - originalMove.y * sin;
