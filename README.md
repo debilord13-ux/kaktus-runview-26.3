@@ -1,46 +1,44 @@
-# Kaktus RunView — Minecraft Java 26.3 (Fabric)
+# Kaktus RunView 0.3.0 — Minecraft Java 26.3 (Fabric)
 
-A client-side prototype that separates horizontal camera yaw from the player's body yaw. Intended to preserve independent camera look while the player's model faces the movement direction in first and rear third-person views.
+Client-side prototype that separates horizontal camera yaw from player body yaw and maps keyboard movement relative to the view. The model turns toward movement while the camera can continue looking independently.
 
-## Get a JAR without installing build tools
+## Features in this source revision
 
-The repository includes a GitHub Actions workflow at `.github/workflows/build.yml`. Upload this project to a GitHub repository and Actions will compile it in the cloud, then attach the runtime JAR as a downloadable artifact.
+- Independent horizontal camera yaw in first person and rear third person.
+- Movement is converted from camera-relative input to the world direction, then represented relative to the body when the body-turn mode is active.
+- Idle behavior: when no movement keys are held, body/head yaw follow the camera in both supported perspectives.
+- Sprinting always turns the body toward the movement direction, even when walking-turn is disabled.
+- Separate walking-turn options for first and third person.
+- A master option can disable RunView in third person while leaving first-person behavior enabled.
+- While the player is actually fall-flying with elytra, RunView yields control to vanilla; on landing it resumes.
+- First-person hand bob uses interpolated body yaw for the vanilla render-state yaw-bob calculation. This changes only the temporary hand render state; camera yaw and world look direction remain unchanged.
+- Three persistent Boolean options are exposed on a dedicated RunView page in Sodium's Video Settings screen. All default to ON.
 
-**Russian step-by-step guide:** see [`ONLINE-BUILD-RU.md`](ONLINE-BUILD-RU.md).
+## Sodium settings
 
-## Intended behavior
+Sodium is optional at runtime. The project compiles against the Sodium 0.9.4 API/mod artifact for Minecraft 26.3 but does not bundle Sodium. With Sodium installed, the RunView page contains:
 
-- Mouse movement updates the independent camera yaw.
-- WASD movement is interpreted relative to that camera direction.
-- The body turns toward the resulting movement direction. When no directional input is held, the body aligns with the camera yaw.
-- The same world movement is re-expressed as forward input relative to the body.
-- Elytra flight is handed back to vanilla: the independent camera/movement rewrite is bypassed while gliding, and RunView resumes after landing.
-- Camera sine/cosine values are cached and recalculated only when camera yaw changes.
-- Intended example: look north, hold `S` + sprint; the camera stays aimed north while the body faces and runs south.
+1. **Enable RunView in third person** — default ON. OFF means the mod only operates in first person.
+2. **Turn body while walking (first person)** — default ON. OFF keeps the body yaw during regular walking, but sprinting still turns the body.
+3. **Turn body while walking (third person)** — default ON. Same behavior, for third person.
 
-## Build requirements
+The Boolean controls are Sodium's own checkbox controls. Settings are persisted to `config/runview.properties`.
 
-- Minecraft target: `26.3`
+Without Sodium, the mod still loads and uses the saved/default values, but this revision does not provide a fallback in-game configuration screen.
+
+## Build
+
+- Minecraft: `26.3`
 - Fabric Loader: `0.20.1` or newer
-- JDK: `25` or newer
+- Java: `25` or newer
 - Gradle: `9.9.4` or newer
 
-Manual build, from a machine with the requirements installed:
+Run `gradle --no-daemon clean build`. The installable runtime JAR is in `build/libs/`; do not install the `*-sources.jar`.
 
-```bash
-gradle --no-daemon clean build
-```
+For cloud build, upload the project to GitHub with `.github/workflows/build.yml` at the repository root. GitHub Actions installs JDK 25 and Gradle 9.9.4, runs the build, and uploads the runtime JAR as an artifact.
 
-The runtime JAR should appear in `build/libs/` (the `*-sources.jar` is not the installable mod).
+## Testing status and caveats
 
-## Install
+This is an experimental source update. It has not been compiled in this environment and has not been tested in a live Minecraft session. A successful CI build verifies compilation only. In-game testing is still needed for hand positioning/animation, Sodium controls, perspective switching, sprint/walk toggles, elytra takeoff/landing, and mod compatibility.
 
-Copy the runtime JAR into the `mods` folder of the Minecraft 26.3 Fabric instance. This is a client-only mod; do not put it on the server.
-
-Test it in a new single-player world first. Avoid running it together with another mod that independently rewrites camera or movement rotation, because they may conflict.
-
-## Status and limitations
-
-This is an experimental clean-room prototype. It has **not yet been compiled or tested in Minecraft**. A successful GitHub Actions build only confirms compilation; in-game behavior still needs testing.
-
-Front-facing third-person, vehicles, and swimming are not targeted by the current movement rewrite. Elytra flight is explicitly excluded and handed back to vanilla. Standard first-person and rear third-person views use the same independent-yaw logic. Multiplayer behavior depends on server movement rules. Because the server receives body-facing yaw rather than independent camera yaw, server-side look and interaction checks can differ from the local crosshair while looking and moving in different directions.
+The target third-person mode is the regular rear third-person camera. Front-facing third person, vehicles, swimming, spectator camera, and unusual camera-altering mods may need separate testing. Multiplayer acceptance is ultimately controlled by the server.

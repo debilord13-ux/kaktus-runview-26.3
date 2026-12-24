@@ -1,8 +1,9 @@
 package dev.kaktus.runview;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 
-/** Stores camera yaw independently from the player's body yaw. */
+/** Stores camera yaw independently from the local player's body yaw. */
 public final class RunViewState {
     private static LocalPlayer trackedPlayer;
     private static float cameraYaw;
@@ -18,7 +19,8 @@ public final class RunViewState {
         trackedPlayer = null;
         initialized = false;
         wasFallFlying = false;
-        updateCachedCameraYaw(0.0F);
+        cameraYaw = 0.0F;
+        updateTrigCache();
     }
 
     public static void ensurePlayer(LocalPlayer player) {
@@ -29,17 +31,16 @@ public final class RunViewState {
 
         if (!initialized || trackedPlayer != player) {
             trackedPlayer = player;
+            cameraYaw = wrapDegrees(player.getYRot());
             initialized = true;
             wasFallFlying = player.isFallFlying();
-            updateCachedCameraYaw(player.getYRot());
+            updateTrigCache();
         }
     }
 
     /**
-     * Updates the elytra-flight transition and reports whether RunView must be
-     * bypassed. On entering flight, transfer the independent camera yaw to the
-     * vanilla player rotation before handing control back to Minecraft. On
-     * leaving flight, adopt the yaw reached during normal elytra steering.
+     * Updates the elytra transition state. RunView yields full control to vanilla
+     * while actually fall-flying, then resumes with the vanilla yaw after landing.
      */
     public static boolean updateFallFlyingState(LocalPlayer player) {
         if (player == null) {
@@ -49,24 +50,65 @@ public final class RunViewState {
 
         ensurePlayer(player);
         boolean fallFlying = player.isFallFlying();
-        if (fallFlying == wasFallFlying) {
-            return fallFlying;
-        }
 
-        if (fallFlying) {
-            // The camera has been independent while running. Give vanilla the
-            // camera's current heading before it takes over elytra steering.
-            float flightYaw = cameraYaw;
-            player.setYRot(flightYaw);
-            player.setYHeadRot(flightYaw);
-            player.setYBodyRot(flightYaw);
-        } else {
-            // Vanilla controlled the view during flight; resume from its final yaw.
-            updateCachedCameraYaw(player.getYRot());
+        if (fallFlying && !wasFallFlying) {
+            // Preserve the visible camera heading as vanilla takes over flight.
+            float yaw = cameraYaw;
+            player.setYRot(yaw);
+            player.setYHeadRot(yaw);
+            player.setYBodyRot(yaw);
+        } else if (!fallFlying && wasFallFlying) {
+            // Rejoin the independent-camera mode from the direction vanilla used in flight.
+            setCameraYaw(player, player.getYRot());
         }
 
         wasFallFlying = fallFlying;
+        if (fallFlying) {
+            // Mouse-look is vanilla again during flight; keep our stored value current.
+            setCameraYaw(player, player.getYRot());
+        }
         return fallFlying;
+    }
+
+    /** True when the current view mode is allowed to use independent yaw. */
+    public static boolean isEnabledInCurrentPerspective(LocalPlayer player) {
+        if (player == null) {
+            return false;
+        }
+        ensurePlayer(player);
+
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.player != player || minecraft.getCameraEntity() != player) {
+            return false;
+        }
+        if (player.isPassenger() || player.isSwimming() || player.isSpectator()) {
+            // Keep the stored view synchronized while another vanilla movement mode
+            // owns the camera, so RunView can resume without a stale-yaw jump.
+            setCameraYaw(player, player.getYRot());
+            return false;
+        }
+        if (updateFallFlyingState(player)) {
+            return false;
+        }
+
+        boolean firstPerson = minecraft.options.getCameraType().isFirstPerson();
+        if (!firstPerson && !RunViewConfig.isThirdPersonEnabled()) {
+            // Avoid retaining an old independent yaw while the feature is disabled in third person.
+            setCameraYaw(player, player.getYRot());
+            return false;
+        }
+        return true;
+    }
+
+    public static boolean isFirstPerson() {
+        return Minecraft.getInstance().options.getCameraType().isFirstPerson();
+    }
+
+    /** Returns whether walking (non-sprint movement) should turn the body. */
+    public static boolean shouldRotateWhileWalking() {
+        return isFirstPerson()
+                ? RunViewConfig.isFirstPersonRotateWhileWalking()
+                : RunViewConfig.isThirdPersonRotateWhileWalking();
     }
 
     public static float getCameraYaw(LocalPlayer player) {
@@ -86,17 +128,21 @@ public final class RunViewState {
 
     public static void setCameraYaw(LocalPlayer player, float yaw) {
         ensurePlayer(player);
-        updateCachedCameraYaw(yaw);
+        float wrapped = wrapDegrees(yaw);
+        if (Math.abs(wrapDegrees(wrapped - cameraYaw)) > 1.0E-4F) {
+            cameraYaw = wrapped;
+            updateTrigCache();
+        }
     }
 
-    private static void updateCachedCameraYaw(float yaw) {
-        cameraYaw = wrapDegrees(yaw);
-        float radians = (float) Math.toRadians(cameraYaw);
-        cameraSin = (float) Math.sin(radians);
-        cameraCos = (float) Math.cos(radians);
+    /** Interpolates the player's body yaw along the shortest angular path. */
+    public static float interpolateBodyYaw(LocalPlayer player, float partialTick) {
+        float previous = player.yRotO;
+        float delta = wrapDegrees(player.getYRot() - previous);
+        return previous + delta * partialTick;
     }
 
-    private static float wrapDegrees(float degrees) {
+    public static float wrapDegrees(float degrees) {
         float wrapped = degrees % 360.0F;
         if (wrapped >= 180.0F) {
             wrapped -= 360.0F;
@@ -104,5 +150,11 @@ public final class RunViewState {
             wrapped += 360.0F;
         }
         return wrapped;
+    }
+
+    private static void updateTrigCache() {
+        float radians = (float) Math.toRadians(cameraYaw);
+        cameraSin = (float) Math.sin(radians);
+        cameraCos = (float) Math.cos(radians);
     }
 }

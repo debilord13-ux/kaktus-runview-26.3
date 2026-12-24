@@ -30,11 +30,10 @@ public abstract class EntityTurnMixin {
                 || minecraft.player != player
                 || minecraft.getCameraEntity() != player
                 || player.isPassenger()
-                || RunViewState.updateFallFlyingState(player)) {
+                || !RunViewState.isEnabledInCurrentPerspective(player)) {
             return;
         }
 
-        RunViewState.ensurePlayer(player);
         runview$savedBodyYaw = player.getYRot();
         runview$savedBodyYawOld = this.yRotO;
         runview$capturingMouseYaw = true;
@@ -68,7 +67,7 @@ public abstract class EntityTurnMixin {
         Minecraft minecraft = Minecraft.getInstance();
         if ((Object) this instanceof LocalPlayer player
                 && minecraft.player == player
-                && !RunViewState.updateFallFlyingState(player)) {
+                && RunViewState.isEnabledInCurrentPerspective(player)) {
             RunViewState.setCameraYaw(player, yaw);
         }
     }

@@ -14,10 +14,8 @@ public abstract class LocalPlayerViewMixin {
     private void runview$useIndependentCameraYaw(float partialTick, CallbackInfoReturnable<Float> cir) {
         LocalPlayer player = (LocalPlayer) (Object) this;
         if (Minecraft.getInstance().player == player
-                && !RunViewState.updateFallFlyingState(player)) {
+                && RunViewState.isEnabledInCurrentPerspective(player)) {
             cir.setReturnValue(RunViewState.getCameraYaw(player));
         }
-        // During elytra flight the injection deliberately leaves vanilla's
-        // getViewYRot result untouched so mouse-look and flight steering work.
     }
 }

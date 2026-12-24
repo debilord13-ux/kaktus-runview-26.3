@@ -6,7 +6,8 @@
     "ClientInputAccessor",
     "KeyboardInputMixin",
     "LocalPlayerViewMixin",
-    "EntityTurnMixin"
+    "EntityTurnMixin",
+    "FirstPersonHandsStateMixin"
   ],
   "injectors": {
     "defaultRequire": 1

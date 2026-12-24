@@ -1,0 +1,12 @@
+{
+  "runview.options.page": "RunView",
+  "runview.options.group.general": "Общие",
+  "runview.options.group.first_person": "От первого лица",
+  "runview.options.group.third_person": "От третьего лица",
+  "runview.options.third_person_enabled": "Включить RunView от третьего лица",
+  "runview.options.third_person_enabled.tooltip": "Если выключено, RunView работает только от первого лица.",
+  "runview.options.first_person_rotate_while_walking": "Поворачивать модель при ходьбе",
+  "runview.options.first_person_rotate_while_walking.tooltip": "От первого лица поворачивать модель по направлению движения при ходьбе. При спринте поворот всегда включён.",
+  "runview.options.third_person_rotate_while_walking": "Поворачивать модель при ходьбе",
+  "runview.options.third_person_rotate_while_walking.tooltip": "От третьего лица поворачивать модель по направлению движения при ходьбе. При спринте поворот всегда включён."
+}

@@ -1,0 +1,12 @@
+{
+  "runview.options.page": "RunView",
+  "runview.options.group.general": "General",
+  "runview.options.group.first_person": "First Person",
+  "runview.options.group.third_person": "Third Person",
+  "runview.options.third_person_enabled": "Enable RunView in third person",
+  "runview.options.third_person_enabled.tooltip": "When disabled, RunView only operates in first person.",
+  "runview.options.first_person_rotate_while_walking": "Turn body while walking",
+  "runview.options.first_person_rotate_while_walking.tooltip": "In first person, turn the model toward the movement direction while walking. Sprinting always turns the model.",
+  "runview.options.third_person_rotate_while_walking": "Turn body while walking",
+  "runview.options.third_person_rotate_while_walking.tooltip": "In third person, turn the model toward the movement direction while walking. Sprinting always turns the model."
+}

@@ -10,7 +10,19 @@ base {
 }
 
 repositories {
-    // Fabric Loom supplies the Minecraft and Fabric Maven repositories.
+    mavenCentral()
+    // Sodium is used only to compile against its public options API; it is not bundled.
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = "Modrinth"
+                url = "https://api.modrinth.com/maven"
+            }
+        }
+        filter {
+            includeGroup "maven.modrinth"
+        }
+    }
 }
 
 loom {
@@ -27,6 +39,7 @@ loom {
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    modCompileOnly "maven.modrinth:AANobbMI:WpLMZKBh"
 }
 
 def modVersion = project.version.toString()
