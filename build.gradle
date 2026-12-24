@@ -11,7 +11,7 @@ base {
 
 repositories {
     mavenCentral()
-    // Sodium is used only to compile against its public options API; it is not bundled.
+    // Sodium is used against its public options API; the mod is not bundled in the output JAR.
     exclusiveContent {
         forRepository {
             maven {
@@ -39,7 +39,7 @@ loom {
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     implementation "net.fabricmc:fabric-loader:${project.loader_version}"
-    modCompileOnly "maven.modrinth:AANobbMI:WpLMZKBh"
+    modImplementation "maven.modrinth:AANobbMI:WpLMZKBh"
 }
 
 def modVersion = project.version.toString()
