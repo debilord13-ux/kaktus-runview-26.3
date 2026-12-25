@@ -3,7 +3,7 @@
   "id": "runview",
   "version": "${version}",
   "name": "Kaktus RunView",
-  "description": "Independent camera yaw, body-facing movement, vanilla-style first-person hand bob, and configurable view-mode behavior.",
+  "description": "Independent movement camera and body orientation with vanilla camera behavior while idle.",
   "authors": [
     "Kaktus / ChatGPT"
   ],

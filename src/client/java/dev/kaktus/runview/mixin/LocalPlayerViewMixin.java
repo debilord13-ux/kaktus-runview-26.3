@@ -14,7 +14,7 @@ public abstract class LocalPlayerViewMixin {
     private void runview$useIndependentCameraYaw(float partialTick, CallbackInfoReturnable<Float> cir) {
         LocalPlayer player = (LocalPlayer) (Object) this;
         if (Minecraft.getInstance().player == player
-                && RunViewState.isEnabledInCurrentPerspective(player)) {
+                && RunViewState.isIndependentCameraActive(player)) {
             cir.setReturnValue(RunViewState.getCameraYaw(player));
         }
     }

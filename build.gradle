@@ -10,7 +10,6 @@ base {
 }
 
 repositories {
-    mavenCentral()
     // Sodium is used against its public options API; the mod is not bundled in the output JAR.
     exclusiveContent {
         forRepository {

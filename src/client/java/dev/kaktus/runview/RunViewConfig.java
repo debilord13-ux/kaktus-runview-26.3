@@ -16,6 +16,7 @@ public final class RunViewConfig {
     private static final String FILE_NAME = "runview.properties";
 
     private static boolean loaded;
+    private static boolean enabled = true;
     private static boolean thirdPersonEnabled = true;
     private static boolean firstPersonRotateWhileWalking = true;
     private static boolean thirdPersonRotateWhileWalking = true;
@@ -33,6 +34,7 @@ public final class RunViewConfig {
             Properties properties = new Properties();
             try (InputStream input = Files.newInputStream(file)) {
                 properties.load(input);
+                enabled = properties.getProperty("enabled", "true").equalsIgnoreCase("true");
                 thirdPersonEnabled = properties.getProperty("third_person_enabled", "true").equalsIgnoreCase("true");
                 firstPersonRotateWhileWalking = properties.getProperty("first_person_rotate_while_walking", "true").equalsIgnoreCase("true");
                 thirdPersonRotateWhileWalking = properties.getProperty("third_person_rotate_while_walking", "true").equalsIgnoreCase("true");
@@ -48,6 +50,7 @@ public final class RunViewConfig {
         ensureLoaded();
 
         Properties properties = new Properties();
+        properties.setProperty("enabled", Boolean.toString(enabled));
         properties.setProperty("third_person_enabled", Boolean.toString(thirdPersonEnabled));
         properties.setProperty("first_person_rotate_while_walking", Boolean.toString(firstPersonRotateWhileWalking));
         properties.setProperty("third_person_rotate_while_walking", Boolean.toString(thirdPersonRotateWhileWalking));
@@ -72,6 +75,16 @@ public final class RunViewConfig {
                 // Best-effort cleanup only.
             }
         }
+    }
+
+    public static synchronized boolean isEnabled() {
+        ensureLoaded();
+        return enabled;
+    }
+
+    public static synchronized void setEnabled(boolean value) {
+        ensureLoaded();
+        enabled = value;
     }
 
     public static synchronized boolean isThirdPersonEnabled() {

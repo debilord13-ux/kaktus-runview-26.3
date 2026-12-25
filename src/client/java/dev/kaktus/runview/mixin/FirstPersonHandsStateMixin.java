@@ -10,8 +10,9 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Keeps the vanilla first-person hand bob tied to body rotation while RunView
- * separates the camera yaw from the player's body yaw.
+ * Keeps the vanilla hand render state's yaw tied to the interpolated BODY yaw
+ * while independent camera mode is active. At rest, the mixin does nothing and
+ * vanilla uses the normal view yaw.
  */
 @Mixin(targets = "net.minecraft.client.player.FirstPersonHandsAndItems", remap = false)
 public abstract class FirstPersonHandsStateMixin {
@@ -20,7 +21,7 @@ public abstract class FirstPersonHandsStateMixin {
             at = @At("TAIL"),
             remap = false
     )
-    private void runview$useBodyYawForVanillaHandBob(
+    private void runview$useInterpolatedBodyYawForVanillaHandBob(
             LocalPlayer player,
             float partialTicks,
             FirstPersonHandsAndItemsRenderState state,
@@ -29,17 +30,12 @@ public abstract class FirstPersonHandsStateMixin {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.player != player
                 || !minecraft.options.getCameraType().isFirstPerson()
-                || !RunViewState.isEnabledInCurrentPerspective(player)) {
+                || !RunViewState.isIndependentCameraActive(player)) {
             return;
         }
 
-        // FirstPersonHandsAndItemsRenderer applies a small yaw bob using:
-        // (state.viewYRot - state.yBob) * 0.1F.
-        // Vanilla assumes view yaw and body yaw are related. RunView breaks that
-        // assumption intentionally, so use interpolated BODY yaw for this render
-        // calculation only. Camera yaw, crosshair direction, mouse-look and world
-        // interaction are not changed.
-        float bodyYaw = RunViewState.interpolateBodyYaw(player, partialTicks);
-        state.viewYRot = bodyYaw;
+        // Interpolate the body-specific yaw fields. Using yRotO here was wrong:
+        // yRot is also used by the view/camera path and can diverge from the model.
+        state.viewYRot = RunViewState.interpolateBodyYaw(player, partialTicks);
     }
 }

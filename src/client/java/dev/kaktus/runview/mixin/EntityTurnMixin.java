@@ -30,7 +30,7 @@ public abstract class EntityTurnMixin {
                 || minecraft.player != player
                 || minecraft.getCameraEntity() != player
                 || player.isPassenger()
-                || !RunViewState.isEnabledInCurrentPerspective(player)) {
+                || !RunViewState.isIndependentCameraActive(player)) {
             return;
         }
 
@@ -38,7 +38,8 @@ public abstract class EntityTurnMixin {
         runview$savedBodyYawOld = this.yRotO;
         runview$capturingMouseYaw = true;
 
-        // Let vanilla mouse-look update the stored camera angle temporarily.
+        // Let vanilla Entity.turn perform its normal mouse-sensitivity math,
+        // but temporarily apply it to the stored view angle instead of the body.
         player.setYRot(RunViewState.getCameraYaw(player));
     }
 
@@ -67,7 +68,7 @@ public abstract class EntityTurnMixin {
         Minecraft minecraft = Minecraft.getInstance();
         if ((Object) this instanceof LocalPlayer player
                 && minecraft.player == player
-                && RunViewState.isEnabledInCurrentPerspective(player)) {
+                && RunViewState.isIndependentCameraActive(player)) {
             RunViewState.setCameraYaw(player, yaw);
         }
     }
