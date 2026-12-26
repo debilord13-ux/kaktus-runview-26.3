@@ -7,8 +7,7 @@
     "KeyboardInputMixin",
     "LocalPlayerViewMixin",
     "EntityTurnMixin",
-    "FirstPersonHandsStateMixin",
-    "LocalPlayerIdlePoseMixin"
+    "FirstPersonHandsStateMixin"
   ],
   "injectors": {
     "defaultRequire": 1
