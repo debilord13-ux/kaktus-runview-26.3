@@ -16,12 +16,19 @@ public abstract class EntityTurnMixin {
     @Shadow(remap = false)
     public float yRotO;
 
+    @Shadow(remap = false)
+    public float xRotO;
+
     @Unique
-    private boolean runview$capturingMouseYaw;
+    private boolean runview$capturingMouseRotation;
     @Unique
     private float runview$savedBodyYaw;
     @Unique
     private float runview$savedBodyYawOld;
+    @Unique
+    private float runview$savedBodyPitch;
+    @Unique
+    private float runview$savedBodyPitchOld;
 
     @Inject(method = "turn(DD)V", at = @At("HEAD"), remap = false)
     private void runview$beginIndependentMouseLook(double mouseX, double mouseY, CallbackInfo ci) {
@@ -36,31 +43,35 @@ public abstract class EntityTurnMixin {
 
         runview$savedBodyYaw = player.getYRot();
         runview$savedBodyYawOld = this.yRotO;
-        runview$capturingMouseYaw = true;
+        runview$savedBodyPitch = player.getXRot();
+        runview$savedBodyPitchOld = this.xRotO;
+        runview$capturingMouseRotation = true;
 
-        // Let vanilla Entity.turn perform its normal mouse-sensitivity math,
-        // but temporarily apply it to the stored view angle instead of the body.
+        // Let vanilla perform mouse sensitivity and pitch clamping on camera rotation.
         player.setYRot(RunViewState.getCameraYaw(player));
+        player.setXRot(RunViewState.getCameraPitch(player));
     }
 
     @Inject(method = "turn(DD)V", at = @At("TAIL"), remap = false)
     private void runview$finishIndependentMouseLook(double mouseX, double mouseY, CallbackInfo ci) {
-        if (!runview$capturingMouseYaw) {
+        if (!runview$capturingMouseRotation) {
             return;
         }
 
-        runview$capturingMouseYaw = false;
+        runview$capturingMouseRotation = false;
         Minecraft minecraft = Minecraft.getInstance();
         if (!((Object) this instanceof LocalPlayer player) || minecraft.player != player) {
             return;
         }
 
-        float updatedCameraYaw = player.getYRot();
-        RunViewState.setCameraYaw(player, updatedCameraYaw);
+        RunViewState.setCameraYaw(player, player.getYRot());
+        RunViewState.setCameraPitch(player, player.getXRot());
 
-        // Restore body rotation so mouse movement only turns the camera.
+        // Restore the rendered body orientation; only the independent camera moved.
         player.setYRot(runview$savedBodyYaw);
         this.yRotO = runview$savedBodyYawOld;
+        player.setXRot(runview$savedBodyPitch);
+        this.xRotO = runview$savedBodyPitchOld;
     }
 
     @Inject(method = "absSnapRotationTo(FF)V", at = @At("TAIL"), remap = false)
@@ -70,6 +81,7 @@ public abstract class EntityTurnMixin {
                 && minecraft.player == player
                 && RunViewState.isIndependentCameraActive(player)) {
             RunViewState.setCameraYaw(player, yaw);
+            RunViewState.setCameraPitch(player, pitch);
         }
     }
 }
