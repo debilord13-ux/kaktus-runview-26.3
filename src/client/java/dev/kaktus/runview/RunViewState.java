@@ -21,11 +21,6 @@ public final class RunViewState {
     private static boolean independentCameraActive;
     private static boolean wasFallFlying;
 
-    private static boolean idleThirdPersonPoseLocked;
-    private static float idleBodyYaw;
-    private static float idleBodyYawOld;
-    private static float idleHeadYaw;
-    private static float idleHeadYawOld;
 
     private RunViewState() {
     }
@@ -35,13 +30,8 @@ public final class RunViewState {
         initialized = false;
         independentCameraActive = false;
         wasFallFlying = false;
-        idleThirdPersonPoseLocked = false;
 
         cameraYaw = 0.0F;
-        idleBodyYaw = 0.0F;
-        idleBodyYawOld = 0.0F;
-        idleHeadYaw = 0.0F;
-        idleHeadYawOld = 0.0F;
 
         updateTrigCache();
     }
@@ -58,7 +48,6 @@ public final class RunViewState {
             initialized = true;
             independentCameraActive = false;
             wasFallFlying = player.isFallFlying();
-            idleThirdPersonPoseLocked = false;
             updateTrigCache();
         }
     }
@@ -82,18 +71,15 @@ public final class RunViewState {
             player.setYRot(viewYaw);
             player.yRotO = viewYaw;
             independentCameraActive = false;
-            idleThirdPersonPoseLocked = false;
             setCameraYaw(player, viewYaw);
         } else if (!fallFlying && wasFallFlying) {
             independentCameraActive = false;
-            idleThirdPersonPoseLocked = false;
             setCameraYaw(player, player.getYRot());
         }
 
         wasFallFlying = fallFlying;
         if (fallFlying) {
             independentCameraActive = false;
-            idleThirdPersonPoseLocked = false;
             setCameraYaw(player, player.getYRot());
         }
 
@@ -149,7 +135,6 @@ public final class RunViewState {
         if (!independentCameraActive) {
             setCameraYaw(player, player.getYRot());
             independentCameraActive = true;
-            idleThirdPersonPoseLocked = false;
         }
     }
 
@@ -162,15 +147,13 @@ public final class RunViewState {
 
         ensurePlayer(player);
         independentCameraActive = false;
-        idleThirdPersonPoseLocked = false;
         setCameraYaw(player, player.getYRot());
     }
 
     /**
-     * Ends independent camera mode. The view yaw is copied to vanilla player
-     * yaw exactly once so the camera does not snap. In third person, the
-     * visible body/head pose is held at its last movement orientation while
-     * vanilla mouse-look continues changing the camera yaw.
+     * Ends independent camera mode. The saved view yaw is copied back to
+     * vanilla player yaw once; after that Minecraft owns idle mouse-look and
+     * normal third-person body/head tracking.
      */
     public static void deactivateToVanilla(LocalPlayer player) {
         if (player == null) {
@@ -179,72 +162,13 @@ public final class RunViewState {
         }
 
         ensurePlayer(player);
-
-        boolean preserveThirdPersonPose = shouldLockIdleThirdPersonPose(player);
-
         if (independentCameraActive) {
-            if (preserveThirdPersonPose) {
-                captureIdleThirdPersonPose(player);
-            }
-
             float viewYaw = cameraYaw;
             player.setYRot(viewYaw);
             player.yRotO = viewYaw;
             independentCameraActive = false;
         }
-
         setCameraYaw(player, player.getYRot());
-
-        if (preserveThirdPersonPose && !idleThirdPersonPoseLocked) {
-            captureIdleThirdPersonPose(player);
-        } else if (!preserveThirdPersonPose) {
-            idleThirdPersonPoseLocked = false;
-        }
-    }
-
-    /**
-     * Called after LocalPlayer.tick. It prevents the vanilla head/body follow
-     * update from turning the third-person model toward idle camera movement.
-     * The actual view yaw remains vanilla and is not overridden here.
-     */
-    public static void restoreIdleThirdPersonPose(LocalPlayer player) {
-        if (player == null || !shouldLockIdleThirdPersonPose(player)
-                || independentCameraActive || player.isFallFlying()) {
-            idleThirdPersonPoseLocked = false;
-            return;
-        }
-
-        if (!idleThirdPersonPoseLocked) {
-            captureIdleThirdPersonPose(player);
-        }
-
-        player.yBodyRot = idleBodyYaw;
-        player.yBodyRotO = idleBodyYawOld;
-        player.yHeadRot = idleHeadYaw;
-        player.yHeadRotO = idleHeadYawOld;
-    }
-
-    private static boolean shouldLockIdleThirdPersonPose(LocalPlayer player) {
-        if (player == null || !RunViewConfig.isEnabled()) {
-            return false;
-        }
-
-        Minecraft minecraft = Minecraft.getInstance();
-        return minecraft.player == player
-                && minecraft.getCameraEntity() == player
-                && !minecraft.options.getCameraType().isFirstPerson()
-                && RunViewConfig.isThirdPersonEnabled()
-                && !player.isPassenger()
-                && !player.isSpectator()
-                && !player.isFallFlying();
-    }
-
-    private static void captureIdleThirdPersonPose(LocalPlayer player) {
-        idleBodyYaw = player.yBodyRot;
-        idleBodyYawOld = player.yBodyRotO;
-        idleHeadYaw = player.yHeadRot;
-        idleHeadYawOld = player.yHeadRotO;
-        idleThirdPersonPoseLocked = true;
     }
 
     /** Applies immediate hand-off when a Sodium option changes. */
