@@ -33,7 +33,7 @@ jobs:
         shell: bash
         run: |
           mkdir -p dist
-          find build/libs -maxdepth 1 -type f -name '*.jar' ! -name '*-sources.jar' -exec cp {} dist/ \;
+          find build/libs -maxdepth 1 -type f -name '*.jar' ! -name '*-sources.jar' -exec cp {} dist/ \\;
           if ! find dist -maxdepth 1 -type f -name '*.jar' -print -quit | grep -q .; then
             echo 'No runtime JAR was produced.'
             exit 1
@@ -47,10 +47,17 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-      - name: Publish private GitHub Release
+      - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "build-${GITHUB_RUN_NUMBER}" dist/*.jar \
-            --title "Kaktus RunView Minecraft 26.3 build ${GITHUB_RUN_NUMBER}" \
-            --notes "Automated runtime build from commit ${GITHUB_SHA}. Experimental; in-game behavior has not been verified."
+          RELEASE_NOTES="$(git log -1 --pretty=%B)"
+          RELEASE_NOTES="${RELEASE_NOTES}
+
+          ---
+          Build: ${GITHUB_RUN_NUMBER}
+          Commit: ${GITHUB_SHA}
+          In-game behavior has not been verified."
+          gh release create "build-${GITHUB_RUN_NUMBER}" dist/*.jar \\
+            --title "Kaktus RunView Minecraft 26.3 build ${GITHUB_RUN_NUMBER}" \\
+            --notes "${RELEASE_NOTES}"
