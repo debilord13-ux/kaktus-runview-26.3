@@ -1,16 +1,17 @@
 # Kaktus RunView 0.4.0 — Minecraft Java 26.3 (Fabric)
 
-Client-side mod that separates horizontal camera yaw from player body yaw while movement input is active.
+Client-side mod that separates horizontal camera yaw and pitch from the player's rendered body orientation while movement input is active.
 
 ## Current behavior
 
-- Independent camera yaw is active only while movement input is present. When movement stops, camera control returns to Minecraft's vanilla mouse-look.
+- Independent camera rotation is active only while movement input is present. When movement stops, camera control returns to Minecraft's vanilla mouse-look.
 - In third person, the idle model follows the camera normally. While moving, the model faces the actual world-space movement direction.
 - W+A and W+D are recalculated every tick from the current camera yaw. Rotating the camera while holding a diagonal updates the model's movement-facing direction continuously.
-- Walking rotation can be configured separately for first and third person. Sprint rotation remains enabled unless body rotation is suppressed by swimming or shield use.
-- Swimming input is transformed into body-local axes rather than disabling RunView entirely, so backward swimming can be represented without forcing the model to turn forward.
-- While using a shield, RunView does not force body rotation; vanilla blocking pose and shield animation are left alone.
-- Camera view yaw remains the source of vanilla view direction and crosshair targeting while independent camera mode is active.
+- Walking rotation can be configured separately for first and third person. Sprint rotation remains enabled.
+- In water, body yaw follows the current horizontal travel direction, including while the camera is turned during a held movement key. Swimming pitch follows forward/back input: W uses camera pitch, S reverses it, and A/D alone do not add vertical steering.
+- While sneaking or using a shield, RunView leaves the original movement vector and key flags untouched and hands rotation back to vanilla. Vanilla sneak and item-use speed modifiers remain in effect.
+- Ender Pearl, Wind Charge, snowball, egg, splash/lingering potion and experience bottle use the independent camera rotation instead of the body's movement-facing rotation.
+- Camera view rotation remains separate from body rotation while RunView is active.
 - While the player is actually fall-flying with elytra, RunView yields control to vanilla; after landing it can resume.
 - First-person hand render state uses interpolated body yaw while moving independently, and vanilla render-state yaw at rest.
 
@@ -39,4 +40,4 @@ Run `gradle --no-daemon clean build`. The installable runtime JAR is in `build/l
 
 ## Testing status and caveats
 
-GitHub Actions successfully compiles the project and publishes a runtime JAR. A successful compile verifies signatures and mixin application at startup only; it does not confirm visual behavior in a live Minecraft session. In-game testing is still required for first/third person, camera idle hand-off, movement vectors in all directions, continuously changing diagonal movement, swimming backwards, shield use, attack targeting while moving backwards, elytra takeoff/landing, hand animation, Sodium dynamic option enablement, and mod compatibility.
+GitHub Actions successfully compiles the project and publishes a runtime JAR. A successful compile verifies signatures, but does not confirm that every Mixin injection applies or that behavior is correct in a live Minecraft session. In-game testing is still required for first/third person, camera idle hand-off, movement vectors in all directions, diagonal movement while rotating the camera, water yaw/pitch for W/S/A/D, vanilla sneak/shield movement, throwable aim while moving backwards, elytra takeoff/landing, hand animation, Sodium dynamic option enablement, and mod compatibility.

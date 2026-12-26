@@ -44,18 +44,33 @@ public abstract class KeyboardInputMixin {
         }
 
         ClientInput input = (ClientInput) (Object) this;
-        Vec2 originalMove = input.getMoveVector();
-        float lengthSquared = originalMove.lengthSquared();
+        Input oldInput = input.keyPresses;
+        boolean usingShield = player.isUsingItem() && player.getUseItem().is(Items.SHIELD);
 
-        if (lengthSquared < MOVEMENT_EPSILON_SQUARED) {
-            // No movement: let Minecraft own mouse-look and camera interpolation.
-            // This also preserves the last body pose in third person.
+        /*
+         * Sneaking and item-use slowdowns are already applied by vanilla in
+         * LocalPlayer.applyInput(). Leave both the vector and key flags intact
+         * in these states so RunView cannot alter the server-visible input.
+         */
+        if (oldInput.shift() || player.isMovingSlowly() || usingShield) {
             RunViewState.deactivateToVanilla(player);
             return;
         }
 
-        // The first movement tick starts from the exact current vanilla view yaw.
+        Vec2 originalMove = input.getMoveVector();
+        float lengthSquared = originalMove.lengthSquared();
+
+        if (lengthSquared < MOVEMENT_EPSILON_SQUARED) {
+            RunViewState.deactivateToVanilla(player);
+            return;
+        }
+
+        // The first movement tick starts from the exact current vanilla view.
         RunViewState.activateIndependentCamera(player);
+
+        boolean swimming = player.isSwimming();
+        float swimForwardFactor = swimming ? originalMove.y : 0.0F;
+        RunViewState.setSwimForwardFactor(swimForwardFactor);
 
         float cameraSin = RunViewState.getCameraSin(player);
         float cameraCos = RunViewState.getCameraCos(player);
@@ -65,29 +80,17 @@ public abstract class KeyboardInputMixin {
         float worldX = originalMove.x * cameraCos - originalMove.y * cameraSin;
         float worldZ = originalMove.x * cameraSin + originalMove.y * cameraCos;
 
-        Input oldInput = input.keyPresses;
         boolean sprintIntent = oldInput.sprint() || player.isSprinting();
-
-        boolean usingShield = player.isUsingItem() && player.getUseItem().is(Items.SHIELD);
-
-        // Keep the body's orientation in water, while still transforming input
-        // into body-local axes. This is what preserves genuine backward swimming.
-        // Shield use keeps the current model orientation; diagonal movement is recalculated each tick.
-        boolean rotateBody = !player.isSwimming()
-                && !usingShield
-                && (sprintIntent || RunViewState.shouldRotateWhileWalking());
+        boolean rotateBody = sprintIntent || RunViewState.shouldRotateWhileWalking();
 
         if (rotateBody) {
             float movementYaw = (float) Math.toDegrees(Math.atan2(-worldX, worldZ));
 
-            // Face travel direction while the camera keeps its independent yaw.
+            // Face the actual horizontal travel direction, including in water.
             player.setYRot(movementYaw);
             player.setYHeadRot(movementYaw);
             player.setYBodyRot(movementYaw);
 
-            // Re-express this same world movement as forward input relative to
-            // the newly oriented body. Do not overwrite previous yaw fields:
-            // the render interpolation needs the previous body orientation.
             float magnitude = (float) Math.sqrt(lengthSquared);
             ((ClientInputAccessor) this).runview$setMoveVector(new Vec2(0.0F, magnitude));
             input.keyPresses = new Input(
@@ -109,9 +112,6 @@ public abstract class KeyboardInputMixin {
 
             ((ClientInputAccessor) this).runview$setMoveVector(new Vec2(bodyLocalX, bodyLocalForward));
 
-            // Positive X in Vec2 is LEFT in Minecraft's input convention.
-            // The old code had these two flags reversed, causing lateral input
-            // to disagree with the transformed movement vector.
             input.keyPresses = new Input(
                     bodyLocalForward > DIRECTION_EPSILON,
                     bodyLocalForward < -DIRECTION_EPSILON,
@@ -122,5 +122,11 @@ public abstract class KeyboardInputMixin {
                     oldInput.sprint()
             );
         }
+
+        // Keep the rendered body pitch aligned with its swimming direction.
+        // W follows camera pitch; S reverses it; A/D alone remain horizontal.
+        float cameraPitch = RunViewState.getCameraPitch(player);
+        float bodyPitch = swimming ? cameraPitch * swimForwardFactor : cameraPitch;
+        player.setXRot(Math.max(-90.0F, Math.min(90.0F, bodyPitch)));
     }
 }

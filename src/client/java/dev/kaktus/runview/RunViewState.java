@@ -4,23 +4,21 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 
 /**
- * Runtime state for separating the camera heading from the player's body.
- *
- * Independent camera mode is only active while there is movement input.
- * When input stops, the stored view heading is copied back to the vanilla
- * player yaw once; from then on vanilla mouse-look owns the camera again.
+ * Runtime state for separating the camera heading/pitch from the player's
+ * rendered body rotation while movement input is active.
  */
 public final class RunViewState {
     private static LocalPlayer trackedPlayer;
 
     private static float cameraYaw;
+    private static float cameraPitch;
     private static float cameraSin;
     private static float cameraCos = 1.0F;
+    private static float swimForwardFactor;
 
     private static boolean initialized;
     private static boolean independentCameraActive;
     private static boolean wasFallFlying;
-
 
     private RunViewState() {
     }
@@ -32,6 +30,8 @@ public final class RunViewState {
         wasFallFlying = false;
 
         cameraYaw = 0.0F;
+        cameraPitch = 0.0F;
+        swimForwardFactor = 0.0F;
 
         updateTrigCache();
     }
@@ -45,6 +45,8 @@ public final class RunViewState {
         if (!initialized || trackedPlayer != player) {
             trackedPlayer = player;
             cameraYaw = wrapDegrees(player.getYRot());
+            cameraPitch = clampPitch(player.getXRot());
+            swimForwardFactor = 0.0F;
             initialized = true;
             independentCameraActive = false;
             wasFallFlying = player.isFallFlying();
@@ -53,9 +55,8 @@ public final class RunViewState {
     }
 
     /**
-     * Elytra flight is a full vanilla hand-off. On takeoff we restore the
-     * current view heading to the player's real yaw, then stop intercepting
-     * camera input until the player has landed.
+     * Elytra flight is a full vanilla hand-off. On takeoff, restore the
+     * current camera yaw and pitch to the player before vanilla takes over.
      */
     public static boolean updateFallFlyingState(LocalPlayer player) {
         if (player == null) {
@@ -68,19 +69,28 @@ public final class RunViewState {
 
         if (fallFlying && !wasFallFlying) {
             float viewYaw = independentCameraActive ? cameraYaw : player.getYRot();
+            float viewPitch = independentCameraActive ? cameraPitch : player.getXRot();
             player.setYRot(viewYaw);
             player.yRotO = viewYaw;
+            player.setXRot(viewPitch);
+            player.xRotO = viewPitch;
             independentCameraActive = false;
             setCameraYaw(player, viewYaw);
+            setCameraPitch(player, viewPitch);
+            swimForwardFactor = 0.0F;
         } else if (!fallFlying && wasFallFlying) {
             independentCameraActive = false;
             setCameraYaw(player, player.getYRot());
+            setCameraPitch(player, player.getXRot());
+            swimForwardFactor = 0.0F;
         }
 
         wasFallFlying = fallFlying;
         if (fallFlying) {
             independentCameraActive = false;
             setCameraYaw(player, player.getYRot());
+            setCameraPitch(player, player.getXRot());
+            swimForwardFactor = 0.0F;
         }
 
         return fallFlying;
@@ -113,11 +123,7 @@ public final class RunViewState {
         return firstPerson || RunViewConfig.isThirdPersonEnabled();
     }
 
-    /**
-     * True only while movement input is present and RunView currently owns
-     * the independent camera. Merely enabling the mod does not intercept
-     * vanilla mouse-look.
-     */
+    /** True only while movement input is present and RunView owns the camera. */
     public static boolean isIndependentCameraActive(LocalPlayer player) {
         if (player == null || !independentCameraActive) {
             return false;
@@ -134,11 +140,12 @@ public final class RunViewState {
         ensurePlayer(player);
         if (!independentCameraActive) {
             setCameraYaw(player, player.getYRot());
+            setCameraPitch(player, player.getXRot());
             independentCameraActive = true;
         }
     }
 
-    /** Clears stale independent-camera state without changing a non-camera player. */
+    /** Clears stale independent-camera state without changing another camera entity. */
     public static void stopWithoutRestoring(LocalPlayer player) {
         if (player == null) {
             reset();
@@ -148,12 +155,13 @@ public final class RunViewState {
         ensurePlayer(player);
         independentCameraActive = false;
         setCameraYaw(player, player.getYRot());
+        setCameraPitch(player, player.getXRot());
+        swimForwardFactor = 0.0F;
     }
 
     /**
-     * Ends independent camera mode. The saved view yaw is copied back to
-     * vanilla player yaw once; after that Minecraft owns idle mouse-look and
-     * normal third-person body/head tracking.
+     * Ends independent camera mode. The saved view rotation is copied back to
+     * vanilla player rotation once; subsequent mouse-look is fully vanilla.
      */
     public static void deactivateToVanilla(LocalPlayer player) {
         if (player == null) {
@@ -164,11 +172,16 @@ public final class RunViewState {
         ensurePlayer(player);
         if (independentCameraActive) {
             float viewYaw = cameraYaw;
+            float viewPitch = cameraPitch;
             player.setYRot(viewYaw);
             player.yRotO = viewYaw;
+            player.setXRot(viewPitch);
+            player.xRotO = viewPitch;
             independentCameraActive = false;
         }
         setCameraYaw(player, player.getYRot());
+        setCameraPitch(player, player.getXRot());
+        swimForwardFactor = 0.0F;
     }
 
     /** Applies immediate hand-off when a Sodium option changes. */
@@ -200,6 +213,11 @@ public final class RunViewState {
         return cameraYaw;
     }
 
+    public static float getCameraPitch(LocalPlayer player) {
+        ensurePlayer(player);
+        return cameraPitch;
+    }
+
     public static float getCameraSin(LocalPlayer player) {
         ensurePlayer(player);
         return cameraSin;
@@ -219,6 +237,19 @@ public final class RunViewState {
         }
     }
 
+    public static void setCameraPitch(LocalPlayer player, float pitch) {
+        ensurePlayer(player);
+        cameraPitch = clampPitch(pitch);
+    }
+
+    public static float getSwimForwardFactor() {
+        return swimForwardFactor;
+    }
+
+    public static void setSwimForwardFactor(float factor) {
+        swimForwardFactor = Math.max(-1.0F, Math.min(1.0F, factor));
+    }
+
     /** Interpolates the actual model body yaw, not the camera/player view yaw. */
     public static float interpolateBodyYaw(LocalPlayer player, float partialTick) {
         float previous = player.yBodyRotO;
@@ -234,6 +265,10 @@ public final class RunViewState {
             wrapped += 360.0F;
         }
         return wrapped;
+    }
+
+    private static float clampPitch(float pitch) {
+        return Math.max(-90.0F, Math.min(90.0F, pitch));
     }
 
     private static void updateTrigCache() {

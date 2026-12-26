@@ -6,7 +6,10 @@
     "ClientInputAccessor",
     "KeyboardInputMixin",
     "LocalPlayerViewMixin",
+    "EntityViewPitchMixin",
     "EntityTurnMixin",
+    "PlayerSwimDirectionMixin",
+    "MultiPlayerGameModeEnderPearlAimMixin",
     "FirstPersonHandsStateMixin"
   ],
   "injectors": {
