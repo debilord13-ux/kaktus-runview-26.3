@@ -68,15 +68,13 @@ public abstract class KeyboardInputMixin {
         Input oldInput = input.keyPresses;
         boolean sprintIntent = oldInput.sprint() || player.isSprinting();
 
-        boolean forwardDiagonal = oldInput.forward() && (oldInput.left() || oldInput.right());
         boolean usingShield = player.isUsingItem() && player.getUseItem().is(Items.SHIELD);
 
         // Keep the body's orientation in water, while still transforming input
         // into body-local axes. This is what preserves genuine backward swimming.
-        // Diagonal W+A/W+D and shield use also keep the current model orientation.
+        // Shield use keeps the current model orientation; diagonal movement is recalculated each tick.
         boolean rotateBody = !player.isSwimming()
                 && !usingShield
-                && !forwardDiagonal
                 && (sprintIntent || RunViewState.shouldRotateWhileWalking());
 
         if (rotateBody) {
